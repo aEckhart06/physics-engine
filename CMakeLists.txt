@@ -1,22 +1,32 @@
 cmake_minimum_required(VERSION 3.15)
-project(physics-engine LANGUAGES CXX)
+project(physics-engine LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-include(FetchContent)
-FetchContent_Declare(
-    raylib
-    URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-)
-FetchContent_MakeAvailable(raylib)
+add_library(physics_core src/engine.cpp)
+target_include_directories(physics_core PUBLIC include)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(physics_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
-add_executable(physics-engine 
-    src/main.cpp
-    src/objects.cpp
-    src/engine.cpp
-    include/engine.h
-)
+option(PHYSICS_BUILD_DEMO "Build the Raylib simulation window" ON)
+if(PHYSICS_BUILD_DEMO)
+    include(FetchContent)
+    if(POLICY CMP0135)
+        cmake_policy(SET CMP0135 NEW)
+    endif()
+    FetchContent_Declare(raylib
+        URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz)
+    FetchContent_MakeAvailable(raylib)
+    add_executable(physics-engine src/main.cpp)
+    target_link_libraries(physics-engine PRIVATE physics_core raylib)
+endif()
 
-target_link_libraries(physics-engine raylib)
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(physics_tests tests/engine_tests.cpp)
+    target_link_libraries(physics_tests PRIVATE physics_core)
+    add_test(NAME physics_tests COMMAND physics_tests)
+endif()
